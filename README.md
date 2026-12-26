@@ -1,17 +1,5 @@
-# Sena Koç
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/top-mobile-dark.svg"><source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/top-mobile-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/top-dark.svg"><img src="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/top-light.svg" width="100%" alt="Sena Koç. Computer Engineering student at Dokuz Eylül University, living in İzmir. I mostly work on AI, computer vision and the web. Now: Working on Seenit. Tools: Python, Java, C#, TypeScript, SQL, PyTorch, OpenCV, React, ASP.NET Core. Projects:"></picture>
 
-Computer Engineering student at Dokuz Eylül University, living in İzmir.
-I mostly work on AI, computer vision and the web.
+<a href="https://github.com/senainspace/Seenit"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/seenit-dark.svg"><img src="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/seenit-light.svg" width="276" alt="Seenit: Social web app for discovering and reviewing movies and series."></picture></a><a href="https://github.com/senainspace/Personal-Life-Tracking"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/sena-dark.svg"><img src="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/sena-light.svg" width="276" alt="Sena: Personal life-tracking app with calendar, health and journal."></picture></a><a href="https://github.com/senainspace/Carrier-Tool"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/career-dark.svg"><img src="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/career-light.svg" width="276" alt="Career Tool: Assistant for job, internship and Erasmus applications."></picture></a>
 
-**Now:** building [SafeBite](https://senakoc.me/projects/safebite) with my team and working on [Seenit](https://github.com/senainspace/Seenit).
-
-**Projects**
-
-- [Seenit](https://github.com/senainspace/Seenit): social web app for discovering and reviewing movies and series
-- [Sena](https://github.com/senainspace/Personal-Life-Tracking): personal life-tracking app with calendar, health and journal
-- [SafeBite](https://senakoc.me/projects/safebite): station that warns you about allergens in your food
-- [News Retrieval Engine](https://github.com/senainspace/News-Retrieval-Engine): search over 28.6K news articles
-
-**Tools:** Python, Java, C#, TypeScript, SQL, PyTorch, OpenCV, React, ASP.NET Core
-
-[senakoc.me](https://senakoc.me) · [LinkedIn](https://www.linkedin.com/in/sena-k0c)
+<p align="center"><a href="https://senakoc.me"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/site-dark.svg"><img src="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/site-light.svg" alt="senakoc.me"></picture></a> &nbsp;&nbsp;&nbsp; <a href="https://www.linkedin.com/in/sena-k0c"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/linkedin-dark.svg"><img src="https://raw.githubusercontent.com/senainspace/senainspace/main/assets/linkedin-light.svg" alt="LinkedIn"></picture></a></p>
