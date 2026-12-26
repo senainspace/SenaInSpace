@@ -46,28 +46,28 @@ const themes = {
 }
 const SIZE = [0, 4.6, 5.8, 7, 8.4]
 
-// Week by week: a star appears above the active days, falls straight down through them and fades; then the next week.
+// All weeks at once, like shooting stars: each one glides straight down through its active days, slows softly and melts away.
 const stops = cells.filter((c) => c.level).map((c) => ({ ...c, x: left + c.col * STEP + BOX / 2, y: TOP + c.row * STEP + BOX / 2 }))
-const SPEED = 130, SHOW = 0.16, HIDE = 0.28
-let clock = 0.2
+const SOFT = 2.1, TAIL = 52
+const glide = (u) => 1 - (1 - u) ** SOFT
 const falls = [...new Set(stops.map((c) => c.col))].map((col) => {
   const own = stops.filter((c) => c.col === col)
   const [x, to] = [own[0].x, own.at(-1).y]
-  const from = Math.max(TOP + BOX / 2, own[0].y - STEP)
-  const start = clock, end = start + SHOW + (to - from) / SPEED
-  for (const c of own) c.hit = start + SHOW + (c.y - from) / SPEED
-  // The next one appears while this one is fading.
-  clock = end + 0.1
-  return { x, from, to, start, end }
+  const from = Math.max(TOP + BOX / 2, own[0].y - 2 * STEP), way = Math.max(to - from, 1)
+  const start = 0.15, time = 0.8 + way / 130
+  // The last day lights up a little before the full stop, while the star is still gliding.
+  for (const c of own) c.hit = start + time * Math.min(0.8, 1 - (1 - (c.y - from) / way) ** (1 / SOFT))
+  return { x, from, way, start, time }
 })
-const TIME = clock + 1
+// Then a calm moment before they all fall again.
+const TIME = Math.max(...falls.map((w) => w.start + w.time)) + 1.8
 const star = (cx, cy, r) => {
   const q = r * 0.17
   return `M${f(cx)} ${f(cy - r)}Q${f(cx + q)} ${f(cy - q)} ${f(cx + r)} ${f(cy)}Q${f(cx + q)} ${f(cy + q)} ${f(cx)} ${f(cy + r)}Q${f(cx - q)} ${f(cy + q)} ${f(cx - r)} ${f(cy)}Q${f(cx - q)} ${f(cy - q)} ${f(cx)} ${f(cy - r)}Z`
 }
 
 const css = `.s{animation:s ${TIME.toFixed(2)}s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes s{0%{opacity:1;transform:scale(1.5)}9%,98.8%{opacity:.6;transform:scale(.72)}100%{opacity:1;transform:scale(1.5)}}
+@keyframes s{0%{opacity:1;transform:scale(1.3)}22%,97%{opacity:.6;transform:scale(.72)}100%{opacity:1;transform:scale(1.3)}}
 @media(prefers-reduced-motion:reduce){.s{animation:none}.go{display:none}}`
 
 mkdirSync('assets', { recursive: true })
@@ -80,11 +80,16 @@ for (const [name, t] of Object.entries(themes)) {
     `<path class="s" style="animation-delay:${(c.hit - TIME).toFixed(2)}s" fill="${t.star[c.level]}" d="${star(c.x, c.y, SIZE[c.level])}"/>`).join('')
   const at = (...seconds) => seconds.map((v) => +(v / TIME).toFixed(5)).join(';')
   const loop = `dur="${TIME.toFixed(2)}s" begin="${(-TIME).toFixed(2)}s" repeatCount="indefinite"`
+  const steps = Array.from({ length: 13 }, (_, i) => i / 12)
   const travellers = falls.map((w) => {
-    const [x, y, z] = [f(w.x), f(w.from), f(w.to)]
-    return `<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="${at(0, w.start, w.start + SHOW, w.end, w.end + HIDE, TIME)}" ${loop}/>`
-      + `<g transform="translate(${x} ${y})"><animateTransform attributeName="transform" type="translate" values="${x} ${y};${x} ${y};${x} ${z};${x} ${z}" keyTimes="${at(0, w.start + SHOW, w.end, TIME)}" ${loop}/>`
-      + `<path fill="url(#t)" d="M-2.2 0L0-30 2.2 0Z"/><circle r="13" fill="url(#g)"/><path fill="${t.lead}" d="${star(0, 0, 9)}"/></g></g>`
+    const [x, times] = [f(w.x), at(0, ...steps.map((u) => w.start + u * w.time), TIME)]
+    const track = (value) => { const v = steps.map(value); return [v[0], ...v, v.at(-1)].join(';') }
+    // The tail is as long as the star is fast, and never longer than the way it has come.
+    const tail = (u) => (Math.min(w.way * glide(u), TAIL * (1 - u) ** (SOFT - 1)) / TAIL + 0.001).toFixed(3)
+    return `<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="${at(0, w.start, w.start + w.time * 0.18, w.start + w.time * 0.6, w.start + w.time, TIME)}" ${loop}/>`
+      + `<g transform="translate(${x} ${f(w.from)})"><animateTransform attributeName="transform" type="translate" values="${track((u) => `${x} ${(w.from + w.way * glide(u)).toFixed(2)}`)}" keyTimes="${times}" ${loop}/>`
+      + `<path fill="url(#t)" d="M-1.9 0L0-${TAIL} 1.9 0Z"><animateTransform attributeName="transform" type="scale" values="${track((u) => `1 ${tail(u)}`)}" keyTimes="${times}" ${loop}/></path>`
+      + `<circle r="12" fill="url(#g)"/><path fill="${t.lead}" d="${star(0, 0, 7.5)}"/></g></g>`
   }).join('')
   const traveller = `<defs><radialGradient id="g"><stop stop-color="${t.trail}" stop-opacity=".55"/><stop offset="1" stop-color="${t.trail}" stop-opacity="0"/></radialGradient>`
     + `<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${t.trail}" stop-opacity="0"/><stop offset="1" stop-color="${t.trail}" stop-opacity=".8"/></linearGradient></defs><g class="go">${travellers}</g>`
