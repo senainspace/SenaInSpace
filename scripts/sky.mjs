@@ -46,37 +46,28 @@ const themes = {
 }
 const SIZE = [0, 4.6, 5.8, 7, 8.4]
 
-// The travelling star visits the active days from the oldest to today, on one smooth line.
+// Week by week: a star appears above the active days, falls straight down through them and fades; then the next week.
 const stops = cells.filter((c) => c.level).map((c) => ({ ...c, x: left + c.col * STEP + BOX / 2, y: TOP + c.row * STEP + BOX / 2 }))
-let route = '', length = 0
-const reached = [0]
-stops.slice(1).forEach((to, i) => {
-  const from = stops[i], before = stops[i - 1] ?? from, after = stops[i + 2] ?? to
-  // Short bends only, so that the line stays inside the picture.
-  const bend = (v) => Math.max(-18, Math.min(18, v / 6))
-  const a = { x: from.x + bend(to.x - before.x), y: from.y + bend(to.y - before.y) }
-  const b = { x: to.x - bend(after.x - from.x), y: to.y - bend(after.y - from.y) }
-  route += `C${f(a.x)} ${f(a.y)} ${f(b.x)} ${f(b.y)} ${f(to.x)} ${f(to.y)}`
-  let last = from
-  for (let k = 1; k <= 40; k++) {
-    const t = k / 40, u = 1 - t
-    const at = (d) => u ** 3 * from[d] + 3 * u * u * t * a[d] + 3 * u * t * t * b[d] + t ** 3 * to[d]
-    const now = { x: at('x'), y: at('y') }
-    length += Math.hypot(now.x - last.x, now.y - last.y)
-    last = now
-  }
-  reached.push(length)
+const SPEED = 130, SHOW = 0.16, HIDE = 0.28
+let clock = 0.2
+const falls = [...new Set(stops.map((c) => c.col))].map((col) => {
+  const own = stops.filter((c) => c.col === col)
+  const [x, to] = [own[0].x, own.at(-1).y]
+  const from = Math.max(TOP + BOX / 2, own[0].y - STEP)
+  const start = clock, end = start + SHOW + (to - from) / SPEED
+  for (const c of own) c.hit = start + SHOW + (c.y - from) / SPEED
+  // The next one appears while this one is fading.
+  clock = end + 0.1
+  return { x, from, to, start, end }
 })
-const moves = stops.length > 1
-const TIME = Math.max(10, Math.min(26, length / 75))
+const TIME = clock + 1
 const star = (cx, cy, r) => {
   const q = r * 0.17
   return `M${f(cx)} ${f(cy - r)}Q${f(cx + q)} ${f(cy - q)} ${f(cx + r)} ${f(cy)}Q${f(cx + q)} ${f(cy + q)} ${f(cx)} ${f(cy + r)}Q${f(cx - q)} ${f(cy + q)} ${f(cx - r)} ${f(cy)}Q${f(cx - q)} ${f(cy - q)} ${f(cx)} ${f(cy - r)}Z`
 }
 
 const css = `.s{animation:s ${TIME.toFixed(2)}s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes s{0%{opacity:1;transform:scale(1.45)}14%,98.5%{opacity:.6;transform:scale(.72)}100%{opacity:1;transform:scale(1.45)}}
-.r{animation:r 5s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
+@keyframes s{0%{opacity:1;transform:scale(1.5)}9%,98.8%{opacity:.6;transform:scale(.72)}100%{opacity:1;transform:scale(1.5)}}
 @media(prefers-reduced-motion:reduce){.s{animation:none}.go{display:none}}`
 
 mkdirSync('assets', { recursive: true })
@@ -85,18 +76,18 @@ for (const [name, t] of Object.entries(themes)) {
   for (const { level, col, row } of cells)
     boxes += `<rect x="${f(left + col * STEP)}" y="${f(TOP + row * STEP)}" width="${BOX}" height="${BOX}" rx="3" fill="${t.box[level]}"/>`
   // Each star lights up at the moment the travelling one gets there.
-  const stars = stops.map((c, i) =>
-    `<path class="s" style="animation-delay:${((moves ? reached[i] / length : 0) * TIME - TIME).toFixed(2)}s" fill="${t.star[c.level]}" d="${star(c.x, c.y, SIZE[c.level])}"/>`).join('')
-  let traveller = ''
-  if (moves) {
-    const move = (late) => `<animateMotion dur="${TIME.toFixed(2)}s" begin="${(late - TIME).toFixed(3)}s" repeatCount="indefinite" calcMode="paced"><mpath href="#w"/></animateMotion>`
-    const TAIL = 16
-    for (let i = TAIL; i > 0; i--)
-      traveller += `<circle r="${f(2.6 * (1 - i / (TAIL + 2)))}" fill="${t.trail}" opacity="${(0.6 * (1 - i / (TAIL + 1))).toFixed(2)}">${move(i * 0.045)}</circle>`
-    traveller += `<g>${move(0)}<circle r="13" fill="url(#g)"/><path class="r" fill="${t.lead}" d="${star(0, 0, 10)}"/></g>`
-    traveller = `<defs><path id="w" d="M${f(stops[0].x)} ${f(stops[0].y)}${route}"/><radialGradient id="g"><stop stop-color="${t.trail}" stop-opacity=".55"/><stop offset="1" stop-color="${t.trail}" stop-opacity="0"/></radialGradient></defs>`
-      + `<g class="go">${traveller}<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.02;.97;1" dur="${TIME.toFixed(2)}s" begin="${(-TIME).toFixed(2)}s" repeatCount="indefinite"/></g>`
-  }
+  const stars = stops.map((c) =>
+    `<path class="s" style="animation-delay:${(c.hit - TIME).toFixed(2)}s" fill="${t.star[c.level]}" d="${star(c.x, c.y, SIZE[c.level])}"/>`).join('')
+  const at = (...seconds) => seconds.map((v) => +(v / TIME).toFixed(5)).join(';')
+  const loop = `dur="${TIME.toFixed(2)}s" begin="${(-TIME).toFixed(2)}s" repeatCount="indefinite"`
+  const travellers = falls.map((w) => {
+    const [x, y, z] = [f(w.x), f(w.from), f(w.to)]
+    return `<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="${at(0, w.start, w.start + SHOW, w.end, w.end + HIDE, TIME)}" ${loop}/>`
+      + `<g transform="translate(${x} ${y})"><animateTransform attributeName="transform" type="translate" values="${x} ${y};${x} ${y};${x} ${z};${x} ${z}" keyTimes="${at(0, w.start + SHOW, w.end, TIME)}" ${loop}/>`
+      + `<path fill="url(#t)" d="M-2.2 0L0-30 2.2 0Z"/><circle r="13" fill="url(#g)"/><path fill="${t.lead}" d="${star(0, 0, 9)}"/></g></g>`
+  }).join('')
+  const traveller = `<defs><radialGradient id="g"><stop stop-color="${t.trail}" stop-opacity=".55"/><stop offset="1" stop-color="${t.trail}" stop-opacity="0"/></radialGradient>`
+    + `<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${t.trail}" stop-opacity="0"/><stop offset="1" stop-color="${t.trail}" stop-opacity=".8"/></linearGradient></defs><g class="go">${travellers}</g>`
   writeFileSync(`assets/sky-${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><title>Contributions in the last year</title><style>${css}</style>${boxes}${stars}${traveller}</svg>\n`)
 }
-console.log(`${days.length} days, ${stops.length} stars, one tour takes ${TIME.toFixed(1)} s`)
+console.log(`${days.length} days, ${stops.length} stars, one tour takes ${TIME.toFixed(1)} s, ${falls.length} parts`)
